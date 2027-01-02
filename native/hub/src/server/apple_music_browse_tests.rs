@@ -5823,11 +5823,27 @@ async fn restored_apple_tracks_keep_their_place_before_the_sign_in_and_are_named
             .collect::<Vec<_>>()
     };
 
+    // The player can be ready before the session has handled its restore events. Let the
+    // session report the unsigned-in track and queue before sign-in installs the binding.
+    wait_until("the restored player bar and queue before sign-in", || async {
+        let playing = heard
+            .placed::<PlaybackStatus>("PlaybackStatus")
+            .iter()
+            .any(|(_, status)| status.item_request.as_ref() == Some(&song) && status.ready);
+        let queued = heard
+            .placed::<PlaylistUpdate>("PlaylistUpdate")
+            .iter()
+            .any(|(_, update)| update.items.first().is_some_and(|row| row.item == song));
+        Ok((playing && queued).then_some(()))
+    })
+    .await?;
+
     // A first sign-in finds Apple unable to name the songs: the binding is there, but the
     // tracks stay unnamed.
     *apple.fake.respond_path.lock().unwrap() =
         Some(("/v1/me/library/songs".into(), 404, "{}".into()));
     let updates = decoded("PlaylistUpdate").len();
+    let before = lookups().len();
     sign_in().await?;
     // This sign-in asks Apple for the queue's songs together and for the playing song on its
     // own, for the player bar. Both are waited for, so neither counts as a read of the next
@@ -5835,13 +5851,14 @@ async fn restored_apple_tracks_keep_their_place_before_the_sign_in_and_are_named
     wait_until("the first sign-in's reads", || async {
         let lookups = lookups();
         let asked = |ids: &str| {
-            lookups
+            lookups[before..]
                 .iter()
                 .any(|target| target.starts_with(&format!("/v1/me/library/songs?ids={ids}&")))
         };
         Ok((asked("i.s1,i.s2") && asked("i.s1")).then_some(()))
     })
-    .await?;
+    .await
+    .with_context(|| format!("song lookups since sign-in: {:?}", &lookups()[before..]))?;
     wait_until("the queue to be sent after the first sign-in", || async {
         Ok((decoded("PlaylistUpdate").len() > updates).then_some(()))
     })
