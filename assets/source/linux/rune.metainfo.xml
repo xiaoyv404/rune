@@ -57,6 +57,25 @@
   </screenshots>
 
   <releases>
+    <release version="2.0.0-alpha.37" date="2027-01-02">
+      <description>
+        <p>Features</p>
+        <ul>
+          <li>Speed up audio analysis, semantic tone processing, and visualizer chart generation.</li>
+          <li>Speed up fingerprinting, cover art caching, and lyric parsing.</li>
+          <li>Speed up recommendations, roaming, mixes, and Cosmos views.</li>
+          <li>Support R128 track and album gain tags.</li>
+          <li>Reduce CPU usage during idle playback and audio visualization.</li>
+        </ul>
+        <p>Bugs</p>
+        <ul>
+          <li>Show active progress, cancellation actions, and failure messages on library task buttons.</li>
+          <li>Prevent unnecessary rebuilds during library scanning.</li>
+          <li>Keep empty-state views and action buttons within small windows.</li>
+          <li>Prevent crashes when analyzing malformed audio files.</li>
+        </ul>
+      </description>
+    </release>
     <release version="2.0.0-alpha.36" date="2027-01-01">
       <description>
         <p>Features</p>
