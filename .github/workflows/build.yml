@@ -1241,14 +1241,14 @@ jobs:
         with:
           length: 7
 
-      - name: Name the DMG and ZIP
+      - name: Name the DMGs and ZIP
         id: artifact
         run: |
           # A workflow_dispatch run can come from a branch name with "/", which create-dmg and upload-artifact reject.
           safe_ref=$(printf '%s' "$GITHUB_REF_NAME" | tr -c 'A-Za-z0-9._-' '-')
           suffix=""
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then suffix="-$SHORT_SHA"; fi
-          echo "ref=$safe_ref" >> "$GITHUB_OUTPUT"
+          echo "ref=$safe_ref$suffix" >> "$GITHUB_OUTPUT"
           echo "prefix=Rune-$safe_ref$suffix" >> "$GITHUB_OUTPUT"
         env:
           SHORT_SHA: ${{ steps.short-sha.outputs.sha }}
@@ -1299,13 +1299,8 @@ jobs:
           REF_NAME: ${{ steps.artifact.outputs.ref }}
           SHA: ${{ steps.short-sha.outputs.sha }}
 
-      - name: Rename DMG
-        run: |
-          mv temp_macos/*.dmg "temp_macos/${{ steps.artifact.outputs.prefix }}-macOS.dmg"
-
-      - name: Rename ZIP
-        run: |
-          mv temp_macos/*.zip "temp_macos/${{ steps.artifact.outputs.prefix }}-macOS.zip"
+      - name: Rename universal Steam ZIP
+        run: mv temp_macos/Rune.zip "temp_macos/${{ steps.artifact.outputs.prefix }}-macOS.zip"
 
       - name: Report macOS package sizes
         working-directory: temp_macos
@@ -1313,7 +1308,7 @@ jobs:
           {
             echo '### macOS package sizes'
             echo '```'
-            du -sh Rune.app Rune.app/Contents/Frameworks/rinf.framework *.dmg *.zip
+            du -sh Rune.app arm64/Rune.app x86_64/Rune.app Rune.app/Contents/Frameworks/rinf.framework *.dmg *.zip
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -1322,6 +1317,21 @@ jobs:
         with:
           path: temp_macos/${{ steps.artifact.outputs.prefix }}-macOS.dmg
           name: ${{ steps.artifact.outputs.prefix }}-macOS.dmg
+          if-no-files-found: error
+
+      - name: Upload artifact macOS Apple Silicon DMG
+        uses: actions/upload-artifact@v7
+        with:
+          path: temp_macos/${{ steps.artifact.outputs.prefix }}-macOS-arm64.dmg
+          name: ${{ steps.artifact.outputs.prefix }}-macOS-arm64.dmg
+          if-no-files-found: error
+
+      - name: Upload artifact macOS Intel DMG
+        uses: actions/upload-artifact@v7
+        with:
+          path: temp_macos/${{ steps.artifact.outputs.prefix }}-macOS-x86_64.dmg
+          name: ${{ steps.artifact.outputs.prefix }}-macOS-x86_64.dmg
+          if-no-files-found: error
 
       - name: Upload artifact macOS ZIP
         uses: actions/upload-artifact@v7
@@ -1340,11 +1350,17 @@ jobs:
           retention-days: 90
           if-no-files-found: error
 
-      - name: Release DMG
+      # Dispatch artifacts include a short SHA, even when run from a tag.
+      # Publish only the stable filenames produced by a tag push.
+      - name: Release macOS DMGs
         uses: ncipollo/release-action@v1
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         with:
-          artifacts: "temp_macos/Rune-${{ github.ref_name }}-macOS.dmg"
+          artifacts: >-
+            temp_macos/${{ steps.artifact.outputs.prefix }}-macOS.dmg,
+            temp_macos/${{ steps.artifact.outputs.prefix }}-macOS-arm64.dmg,
+            temp_macos/${{ steps.artifact.outputs.prefix }}-macOS-x86_64.dmg
+          artifactErrorsFailBuild: true
           allowUpdates: true
           replacesArtifacts: false
           omitBodyDuringUpdate: true
@@ -1356,9 +1372,9 @@ jobs:
 
       - name: Release ZIP
         uses: ncipollo/release-action@v1
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         with:
-          artifacts: "temp_macos/Rune-${{ github.ref_name }}-macOS.zip"
+          artifacts: temp_macos/${{ steps.artifact.outputs.prefix }}-macOS.zip
           allowUpdates: true
           replacesArtifacts: false
           omitBodyDuringUpdate: true

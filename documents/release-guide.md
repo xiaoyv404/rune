@@ -214,7 +214,9 @@ Pushing a tag matching `v*` automatically triggers `.github/workflows/build.yml`
 4. **`build-android`** (`arm64-v8a`, `armeabi-v7a`, `x86_64`): builds APKs/AABs with MusicKit for Android and uploads to the GitHub Release.
 5. **`build-embedded-linux`** (`arm64` and `armhf`): builds DRM/KMS `flutter-pi` kiosk bundles and uploads to the GitHub Release.
 6. **`build-steam-rt4`** (`x64` and `arm64`): builds Steam Runtime 4 bundles and uploads to the GitHub Release.
-7. **`build-macos`**: builds, signs/notarizes (when configured), packages `.dmg`, and uploads to the GitHub Release.
+7. **`build-macos`**: builds, signs and notarizes one Universal app. The release includes three disk images:
+   - `Rune-<tag>-macOS-arm64.dmg` for Apple Silicon and `Rune-<tag>-macOS-x86_64.dmg` for Intel. Both are extracted from the signed app and checked for architecture, signature and stapled ticket before packaging.
+   - `Rune-<tag>-macOS.dmg` remains Universal for existing download links and Macs of unknown architecture. Steam continues to use the Universal `Rune-<tag>-macOS.zip`. The same dSYM archive covers all three images.
 8. **App Store / TestFlight / Steam Deploy**:
    - `mac-app-store`, `ios-app-store`, `ios-unsigned`
    - `steam-deploy` (also runnable manually via `workflow_dispatch` with `target=steam-deploy`, `release_tag=v...`, and `upload=true/false` for rehearsal vs. live upload).
