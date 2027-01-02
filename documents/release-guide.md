@@ -217,6 +217,7 @@ Pushing a tag matching `v*` automatically triggers `.github/workflows/build.yml`
 7. **`build-macos`**: builds, signs and notarizes one Universal app. The release includes three disk images:
    - `Rune-<tag>-macOS-arm64.dmg` for Apple Silicon and `Rune-<tag>-macOS-x86_64.dmg` for Intel. Both are extracted from the signed app and checked for architecture, signature and stapled ticket before packaging.
    - `Rune-<tag>-macOS.dmg` remains Universal for existing download links and Macs of unknown architecture. Steam continues to use the Universal `Rune-<tag>-macOS.zip`. The same dSYM archive covers all three images.
+   - If an upload fails, the release may show only some macOS packages. Re-run the failed `build-macos` job in the original tag-push run (not `workflow_dispatch`). It replaces matching macOS assets and uploads all three DMGs and the ZIP again without touching other platforms. Treat the macOS release as complete only when the job succeeds.
 8. **App Store / TestFlight / Steam Deploy**:
    - `mac-app-store`, `ios-app-store`, `ios-unsigned`
    - `steam-deploy` (also runnable manually via `workflow_dispatch` with `target=steam-deploy`, `release_tag=v...`, and `upload=true/false` for rehearsal vs. live upload).

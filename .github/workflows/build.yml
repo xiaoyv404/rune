@@ -1338,6 +1338,7 @@ jobs:
         with:
           path: temp_macos/${{ steps.artifact.outputs.prefix }}-macOS.zip
           name: ${{ steps.artifact.outputs.prefix }}-macOS.zip
+          if-no-files-found: error
 
       - name: Upload macOS debug symbols
         uses: actions/upload-artifact@v7
@@ -1352,31 +1353,19 @@ jobs:
 
       # Dispatch artifacts include a short SHA, even when run from a tag.
       # Publish only the stable filenames produced by a tag push.
-      - name: Release macOS DMGs
+      # Re-running a failed tag job replaces only these four macOS assets.
+      - name: Release macOS DMGs and Steam ZIP
         uses: ncipollo/release-action@v1
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         with:
           artifacts: >-
             temp_macos/${{ steps.artifact.outputs.prefix }}-macOS.dmg,
             temp_macos/${{ steps.artifact.outputs.prefix }}-macOS-arm64.dmg,
-            temp_macos/${{ steps.artifact.outputs.prefix }}-macOS-x86_64.dmg
+            temp_macos/${{ steps.artifact.outputs.prefix }}-macOS-x86_64.dmg,
+            temp_macos/${{ steps.artifact.outputs.prefix }}-macOS.zip
           artifactErrorsFailBuild: true
           allowUpdates: true
-          replacesArtifacts: false
-          omitBodyDuringUpdate: true
-          omitPrereleaseDuringUpdate: true
-          omitDraftDuringUpdate: true
-          omitNameDuringUpdate: true
-          prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') || contains(github.ref_name, 'dev') }}
-          makeLatest: ${{ !(contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') || contains(github.ref_name, 'dev')) }}
-
-      - name: Release ZIP
-        uses: ncipollo/release-action@v1
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-        with:
-          artifacts: temp_macos/${{ steps.artifact.outputs.prefix }}-macOS.zip
-          allowUpdates: true
-          replacesArtifacts: false
+          replacesArtifacts: true
           omitBodyDuringUpdate: true
           omitPrereleaseDuringUpdate: true
           omitDraftDuringUpdate: true
