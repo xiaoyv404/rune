@@ -1,7 +1,18 @@
 set dotenv-load
 
 test-flutter:
-  flutter test lib/test
+  flutter test lib/test test
+
+# Explicit paths replace the diff. Use --base HEAD for uncommitted changes.
+[positional-arguments]
+test-plan *args:
+  cd tools/test_impact && dart run bin/test_impact.dart "$@"
+
+[positional-arguments]
+test-affected *args:
+  cd tools/test_impact && dart run bin/test_impact.dart --run "$@"
+
+test-all: (test-affected "--all")
 
 lint:
   cargo fmt -- $(find native/hub/src/messages -name "*.rs")

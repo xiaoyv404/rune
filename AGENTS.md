@@ -6,9 +6,10 @@
 - **Rust lint**: `cargo fmt -- --check && cargo clippy -- -D warnings`
 - **Flutter lint**: `flutter analyze .`
 - **Rune custom Dart lints**: `dart analyze .` (`flutter analyze` does not report rules from `scripts/rune_lints/`; run its tests with `dart test` in `scripts/rune_lints/`)
+- **Change-based tests**: `just test-plan` previews the impact since origin/master; `just test-affected` runs the selected Cargo and Flutter suites. Use `--base HEAD` for local edits only. E2E and native checks remain manual. See [test impact](documents/test-impact.md).
 - **Rust tests**: `cargo test` (single test: `cargo test <test_name>`)
 - **Rust bench**: `cargo bench` (in `analysis/`)
-- **Flutter tests**: `flutter test lib/test` (single test: `flutter test lib/test/widgets/reveal_update_test.dart`)
+- **Flutter tests**: `flutter test lib/test test` (single test: `flutter test lib/test/widgets/reveal_update_test.dart`)
 - **Real-app E2E**: `scripts/e2e_library_flow.sh` (tests live in root `integration_test/`)
 - **Build / Run**: `flutter build <target>`, `flutter run`, or `./scripts/macos_2_run.sh` (macOS)
 
